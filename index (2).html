@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Blacksand Villa — Investment Calculator</title>
+<meta name="description" content="See what your investment in Blacksand Villa could earn — and how it compares to savings, bonds and REITs." />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f6f8f5;               /* very pale green-cream */
+  --bg-elev:#ffffff;
+  --bg-sunk:#eaf0e8;          /* soft sage tint */
+  --panel:#ffffff;
+  --border:#dce4d8;
+  --border-strong:#b8c8b3;
+  --ink:#1f2a20;              /* deep green-black */
+  --ink-2:#2f3d30;
+  --muted:#5e6b5f;
+  --faint:#92a093;
+  --accent:#5c8c64;           /* primary green */
+  --accent-dark:#3f6646;      /* deeper green for hover/strong */
+  --accent-soft:#e6efe3;      /* very pale sage for highlight panels */
+  --villa:#2a3e2d;            /* villa series — forest */
+  --villa-light:#3f5742;
+  --savings:#7d9aaa;          /* savings — muted blue */
+  --bonds:#a8a08d;            /* bonds — beige */
+  --reits:#c4a26a;            /* reits — muted gold */
+  --positive:#3f6646;
+  --negative:#b1392b;
+  --shadow:0 4px 18px rgba(30,50,30,0.06), 0 1px 2px rgba(30,50,30,0.04);
+  --shadow-sm:0 1px 2px rgba(30,50,30,0.05);
+  --serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --sans:-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  --mono:ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--accent-dark);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* -------------- HEADER -------------- */
+.hero{
+  background:linear-gradient(135deg, #2a3e2d 0%, #3f5742 100%);
+  color:#eef3ec;
+  padding:36px 24px 28px;
+  text-align:center;
+  border-bottom:3px solid var(--accent);
+}
+.hero .brand{
+  font-size:11px;
+  letter-spacing:5px;
+  text-transform:uppercase;
+  color:#a8c5ad;
+  margin-bottom:14px;
+}
+.hero h1{
+  font-family:var(--serif);
+  font-weight:400;
+  font-size:38px;
+  margin:0 0 6px;
+  letter-spacing:0.5px;
+}
+.hero .tag{
+  font-size:14px;
+  color:#c4d4c6;
+  margin:0;
+  font-weight:300;
+  max-width:560px;
+  margin:0 auto;
+}
+
+/* -------------- SHELL -------------- */
+.shell{max-width:1180px;margin:0 auto;padding:0 20px 60px}
+
+/* -------------- STEPPER -------------- */
+.steps{
+  display:flex;
+  gap:0;
+  justify-content:center;
+  margin:32px 0 28px;
+  font-size:11px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.steps .step{
+  display:flex;align-items:center;gap:8px;
+  padding:0 22px;
+  position:relative;
+}
+.steps .step:not(:last-child):after{
+  content:"";
+  width:36px;height:1px;background:var(--border-strong);
+  margin-left:18px;
+}
+.steps .step .n{
+  width:24px;height:24px;border-radius:50%;
+  border:1px solid var(--border-strong);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-size:14px;letter-spacing:0;
+  color:var(--muted);
+}
+.steps .step.active .n{background:var(--accent);color:#fff;border-color:var(--accent)}
+.steps .step.active{color:var(--ink)}
+
+/* -------------- CARD -------------- */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:8px;
+  box-shadow:var(--shadow);
+  margin-bottom:18px;
+  overflow:hidden;
+}
+.card .hd{
+  padding:14px 20px;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(to bottom, #f7faf6, #fff);
+  display:flex;align-items:baseline;gap:10px;
+}
+.card .hd .num{
+  font-family:var(--serif);
+  color:var(--accent);
+  font-size:22px;
+  font-weight:500;
+}
+.card .hd h2{
+  font-family:var(--serif);
+  font-weight:500;
+  font-size:20px;
+  margin:0;
+  letter-spacing:0.3px;
+}
+.card .hd .sub{
+  margin-left:auto;
+  color:var(--muted);
+  font-size:12.5px;
+}
+.card .bd{padding:20px 22px 22px}
+.card .bd.flush{padding:0}
+
+/* -------------- STEP 1: Bedroom selector -------------- */
+.bedroom-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+@media(max-width:680px){.bedroom-grid{grid-template-columns:1fr}}
+.bedroom-card{
+  border:2px solid var(--border);
+  border-radius:8px;
+  padding:18px 20px;
+  cursor:pointer;
+  background:#fff;
+  transition:all .18s;
+  position:relative;
+}
+.bedroom-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.bedroom-card.selected{
+  border-color:var(--accent);
+  background:linear-gradient(to bottom, var(--accent-soft), #fff);
+  box-shadow:0 0 0 4px rgba(92,140,100,0.15);
+}
+.bedroom-card .lbl{
+  font-size:11px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.bedroom-card .name{
+  font-family:var(--serif);
+  font-size:24px;
+  margin:4px 0 2px;
+  font-weight:500;
+}
+.bedroom-card .price{
+  font-size:18px;
+  font-weight:600;
+  color:var(--accent-dark);
+  font-variant-numeric:tabular-nums;
+}
+.bedroom-card .meta{
+  margin-top:8px;
+  font-size:13px;
+  color:var(--ink-2);
+  line-height:1.7;
+}
+.bedroom-card .meta b{color:var(--ink)}
+.bedroom-card .checkmark{
+  position:absolute;top:14px;right:14px;
+  width:22px;height:22px;border-radius:50%;
+  background:var(--accent);color:#fff;
+  display:none;align-items:center;justify-content:center;
+  font-size:12px;
+}
+.bedroom-card.selected .checkmark{display:flex}
+
+/* -------------- STEP 2: Investment amount -------------- */
+.amt-row{
+  display:flex;align-items:flex-end;gap:14px;
+  margin-bottom:8px;
+  flex-wrap:wrap;
+}
+.amt-field{
+  flex:1;min-width:220px;
+}
+.amt-field label{
+  display:block;
+  font-size:11px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+.amt-input{
+  display:flex;align-items:stretch;
+  border:2px solid var(--border-strong);
+  border-radius:6px;
+  background:#fff;
+  overflow:hidden;
+}
+.amt-input:focus-within{border-color:var(--accent)}
+.amt-input .pref{
+  background:var(--bg-sunk);
+  padding:0 14px;
+  display:flex;align-items:center;
+  font-family:var(--serif);
+  font-size:22px;
+  color:var(--muted);
+}
+.amt-input input{
+  border:none;outline:none;
+  flex:1;
+  padding:12px 14px;
+  font-size:22px;
+  font-family:var(--mono);
+  font-variant-numeric:tabular-nums;
+  background:transparent;
+  color:var(--ink);
+}
+.preset-chips{
+  display:flex;gap:6px;flex-wrap:wrap;
+}
+.chip{
+  padding:8px 12px;
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:#fff;
+  font-size:13px;
+  cursor:pointer;
+  font-family:var(--mono);
+  color:var(--ink-2);
+  transition:all .15s;
+}
+.chip:hover{border-color:var(--accent);color:var(--ink)}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.helper{
+  margin-top:8px;
+  font-size:12.5px;
+  color:var(--muted);
+  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.helper .pct{font-family:var(--mono);color:var(--accent-dark);font-weight:600}
+.range-wrap{
+  margin-top:14px;
+  position:relative;
+}
+.range-wrap input[type=range]{
+  width:100%;
+  accent-color:var(--accent);
+}
+.range-wrap .ticks{
+  display:flex;justify-content:space-between;
+  font-size:11px;color:var(--faint);
+  margin-top:2px;
+  font-family:var(--mono);
+}
+
+/* -------------- STEP 3: Scenario picker -------------- */
+.scenario-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+}
+@media(max-width:680px){.scenario-grid{grid-template-columns:1fr}}
+.scenario{
+  border:2px solid var(--border);
+  border-radius:8px;padding:14px 16px;
+  cursor:pointer;background:#fff;
+  transition:all .18s;
+}
+.scenario:hover{border-color:var(--accent)}
+.scenario.selected{
+  border-color:var(--accent);
+  background:linear-gradient(to bottom, var(--accent-soft), #fff);
+}
+.scenario .badge{
+  font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);font-weight:600;
+}
+.scenario .occ{
+  font-family:var(--serif);
+  font-size:30px;font-weight:500;
+  margin:2px 0;
+}
+.scenario .roi{
+  color:var(--accent-dark);font-weight:600;
+  font-size:14px;font-family:var(--mono);
+}
+.scenario .desc{
+  font-size:12px;color:var(--muted);margin-top:4px;
+}
+
+/* -------------- RESULTS -------------- */
+.results-hero{
+  background:linear-gradient(135deg, #2a3e2d 0%, #3f5742 100%);
+  color:#fff;
+  padding:30px 28px;
+  border-radius:8px;
+  margin:24px 0;
+  position:relative;
+  overflow:hidden;
+}
+.results-hero:before{
+  content:"";
+  position:absolute;inset:0;
+  background:radial-gradient(circle at 100% 0%, rgba(168,197,173,0.25), transparent 60%);
+}
+.results-hero .lbl{
+  font-size:11px;letter-spacing:3px;text-transform:uppercase;
+  color:#a8c5ad;
+  position:relative;
+}
+.results-hero .big{
+  font-family:var(--serif);
+  font-size:54px;
+  font-weight:500;
+  margin:6px 0 2px;
+  position:relative;
+  font-variant-numeric:tabular-nums;
+}
+.results-hero .sub{
+  font-size:14px;color:#c4d4c6;
+  position:relative;
+}
+.results-hero .row{
+  display:flex;gap:32px;flex-wrap:wrap;
+  margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,0.12);
+  position:relative;
+}
+.results-hero .stat{}
+.results-hero .stat .k{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#9ab19f}
+.results-hero .stat .v{font-family:var(--serif);font-size:24px;font-weight:500;margin-top:2px;font-variant-numeric:tabular-nums}
+
+/* -------------- COMPARISON -------------- */
+.compare-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+}
+@media(max-width:900px){.compare-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.compare-grid{grid-template-columns:1fr}}
+.opt{
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:16px 16px 18px;
+  background:#fff;
+  position:relative;
+}
+.opt.winner{
+  border-color:var(--accent);
+  background:linear-gradient(to bottom, var(--accent-soft), #fff);
+}
+.opt.winner:before{
+  content:"BEST";
+  position:absolute;top:-9px;left:14px;
+  background:var(--accent);color:#fff;
+  font-size:9.5px;letter-spacing:1.5px;font-weight:700;
+  padding:3px 8px;border-radius:3px;
+}
+.opt .name{
+  font-family:var(--serif);
+  font-size:18px;font-weight:500;
+  margin-bottom:4px;
+}
+.opt .yld{
+  font-size:11px;color:var(--muted);
+  font-family:var(--mono);
+}
+.opt .v5{
+  margin:14px 0 2px;
+  font-family:var(--serif);
+  font-size:30px;font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+.opt .v5-lbl{
+  font-size:11px;letter-spacing:1px;text-transform:uppercase;
+  color:var(--muted);
+}
+.opt .gain{
+  margin-top:10px;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+.opt .gain b{color:var(--positive)}
+.opt.loss .gain b{color:var(--muted);font-weight:500}
+.opt .note{
+  font-size:11.5px;color:var(--muted);
+  margin-top:10px;line-height:1.5;
+  border-top:1px solid var(--border);padding-top:10px;
+}
+
+/* -------------- TABLE -------------- */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{padding:9px 14px;text-align:right;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl th{
+  font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);
+  background:var(--bg-sunk);
+}
+.tbl tr:hover td{background:#f6faf5}
+.tbl td.num{font-family:var(--mono)}
+.tbl td.pos{color:var(--positive);font-weight:600}
+.tbl tr.tot td{
+  font-weight:700;background:var(--accent-soft);border-top:2px solid var(--accent);
+}
+
+/* -------------- GLOSSARY TOOLTIP -------------- */
+.term{
+  border-bottom:1px dotted var(--accent-dark);
+  cursor:help;
+  position:relative;
+}
+.term:hover .def{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.def{
+  position:absolute;
+  bottom:calc(100% + 8px);left:50%;
+  transform:translate(-50%,4px);
+  background:#1f2a20;color:#fff;
+  padding:10px 14px;border-radius:6px;
+  font-size:12px;
+  width:260px;
+  line-height:1.5;
+  opacity:0;pointer-events:none;
+  transition:all .15s;
+  z-index:50;
+  box-shadow:0 6px 20px rgba(20,30,20,0.3);
+  font-weight:400;
+}
+.def:after{
+  content:"";
+  position:absolute;top:100%;left:50%;
+  border:6px solid transparent;border-top-color:#1f2a20;
+  margin-left:-6px;
+}
+.def b{color:#a8c5ad}
+
+/* -------------- CHART -------------- */
+.chart-box{height:280px;padding:6px 4px}
+
+/* -------------- LIFESTYLE PERKS -------------- */
+.card.lifestyle .hd{
+  background:linear-gradient(to bottom, #eaf0e8, #f7faf6);
+}
+.card.lifestyle .hd .num{
+  font-size:20px;color:var(--accent-dark);
+}
+.perks-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+}
+@media(max-width:900px){.perks-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.perks-grid{grid-template-columns:1fr}}
+.perk{
+  background:linear-gradient(to bottom, var(--accent-soft), #fff);
+  border:1px solid #cfdcc9;
+  border-radius:8px;
+  padding:16px 16px 18px;
+}
+.perk-icon{font-size:28px;line-height:1;margin-bottom:8px}
+.perk-ttl{
+  font-family:var(--serif);font-size:17px;font-weight:500;
+  color:var(--ink);margin-bottom:6px;
+}
+.perk-txt{font-size:12.5px;color:var(--ink-2);line-height:1.55}
+
+/* -------------- BREAKDOWN -------------- */
+.breakdown{
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;
+}
+@media(max-width:680px){.breakdown{grid-template-columns:1fr}}
+.bd-block{
+  background:var(--bg-sunk);
+  border-radius:6px;
+  padding:14px 16px;
+  border:1px solid #dde6db;
+}
+.bd-block .ttl{
+  font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;
+}
+.bd-block .ln{
+  display:flex;justify-content:space-between;
+  font-size:13px;padding:4px 0;
+}
+.bd-block .ln.tot{
+  border-top:1px solid var(--border-strong);
+  margin-top:6px;padding-top:8px;font-weight:700;
+}
+.bd-block .ln .v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* -------------- NOTES / DISCLAIMERS -------------- */
+.notes{
+  margin-top:18px;
+  padding:14px 18px;
+  background:var(--accent-soft);
+  border-left:3px solid var(--accent);
+  border-radius:0 6px 6px 0;
+  font-size:12.5px;
+  color:var(--ink-2);
+  line-height:1.7;
+}
+.notes b{color:var(--ink)}
+
+/* -------------- CTA -------------- */
+.cta-row{
+  display:flex;gap:10px;justify-content:center;
+  margin-top:22px;flex-wrap:wrap;
+}
+.btn{
+  display:inline-block;
+  padding:12px 22px;
+  border-radius:6px;border:none;
+  font-size:13px;letter-spacing:1.5px;text-transform:uppercase;
+  font-weight:600;cursor:pointer;
+  transition:all .15s;
+  font-family:var(--sans);
+}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-dark)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--border-strong)}
+.btn.ghost:hover{border-color:var(--ink)}
+
+footer{
+  text-align:center;
+  padding:30px 20px 10px;
+  color:var(--faint);
+  font-size:11.5px;
+}
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="brand">B L A C K S A N D</div>
+  <h1>Your Villa Investment, Side by Side</h1>
+  <p class="tag">See exactly what your money could earn at Blacksand — and how it compares to keeping it in savings, bonds, or REITs.</p>
+</section>
+
+<main class="shell">
+
+  <!-- ============ STEPPER ============ -->
+  <div class="steps">
+    <div class="step active" id="stepInd1"><span class="n">1</span> Choose villa</div>
+    <div class="step active" id="stepInd2"><span class="n">2</span> Set investment</div>
+    <div class="step active" id="stepInd3"><span class="n">3</span> See results</div>
+  </div>
+
+  <!-- ============ STEP 1: Bedroom ============ -->
+  <div class="card">
+    <div class="hd">
+      <span class="num">01</span>
+      <h2>Which villa interests you?</h2>
+      <span class="sub">Pick a layout to begin</span>
+    </div>
+    <div class="bd">
+      <div class="bedroom-grid">
+        <div class="bedroom-card selected" data-bed="1">
+          <div class="checkmark">✓</div>
+          <div class="lbl">Studio +</div>
+          <div class="name">1 Bedroom Villa</div>
+          <div class="price">$249,000</div>
+          <div class="meta">
+            Daily rate: <b>$200</b> · Annual revenue up to <b>$62,024</b><br/>
+            Annual net income: <b>$26K – $30K</b><br/>
+            Projected ROI: <b>10.6% – 12.2%</b> · Payback in <b>~8 years</b>
+          </div>
+        </div>
+        <div class="bedroom-card" data-bed="2">
+          <div class="checkmark">✓</div>
+          <div class="lbl">Family size</div>
+          <div class="name">2 Bedroom Villa</div>
+          <div class="price">$299,000</div>
+          <div class="meta">
+            Daily rate: <b>$230</b> · Annual revenue up to <b>$73,000</b><br/>
+            Annual net income: <b>$31K – $37K</b><br/>
+            Projected ROI: <b>10.6% – 12.6%</b> · Payback in <b>~8.5 years</b>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ STEP 2: Amount ============ -->
+  <div class="card">
+    <div class="hd">
+      <span class="num">02</span>
+      <h2>How much would you invest?</h2>
+      <span class="sub">Fractional ownership — own a share of the villa</span>
+    </div>
+    <div class="bd">
+      <div class="amt-row">
+        <div class="amt-field">
+          <label>Your investment (USD)</label>
+          <div class="amt-input">
+            <span class="pref">$</span>
+            <input id="amt" type="number" min="60000" step="5000" value="60000" />
+          </div>
+        </div>
+        <div class="preset-chips" id="presets">
+          <button class="chip active" data-amt="60000">$60K</button>
+          <button class="chip" data-amt="100000">$100K</button>
+          <button class="chip" data-amt="150000">$150K</button>
+          <button class="chip" data-amt="200000">$200K</button>
+          <button class="chip" data-amt="249000">Full villa</button>
+        </div>
+      </div>
+      <div class="range-wrap">
+        <input id="amtRange" type="range" min="60000" max="299000" step="1000" value="60000" />
+        <div class="ticks">
+          <span>$60K (min)</span>
+          <span>$150K</span>
+          <span>Full ownership</span>
+        </div>
+      </div>
+      <div class="helper">
+        <div>
+          You would own <span class="pct" id="shareDisplay">24.1%</span> of the villa
+          (<span class="term">fractional ownership<span class="def">You own a <b>percentage of the leasehold villa</b> proportional to your investment. You receive the same percentage of rental profits for the lease term, plus your share of owner-use nights. Blacksand is a <b>leasehold</b> project, so this calculator counts rental income only — not a future sale.</span></span>)
+        </div>
+        <div>Minimum: <b>$60,000</b> · Full villa: <b id="fullPrice">$249,000</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ STEP 3: Scenario ============ -->
+  <div class="card">
+    <div class="hd">
+      <span class="num">03</span>
+      <h2>Choose your expected occupancy</h2>
+      <span class="sub">How often the villa is rented</span>
+    </div>
+    <div class="bd">
+      <div class="scenario-grid" id="scenarios"></div>
+      <div class="notes" style="margin-top:14px">
+        <b>Tip for beginners:</b> Occupancy is the <span class="term">percentage of nights the villa is rented<span class="def"><b>Occupancy rate</b> measures how often the villa is booked. 80% occupancy means the villa is rented roughly <b>292 of 365 nights</b> per year. Bali luxury villas managed professionally typically run between 70-85%.</span></span>. We recommend selecting <b>Realistic</b> for a balanced projection. Conservative gives you the floor, Optimistic shows the upside.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ RESULTS HERO ============ -->
+  <div class="results-hero">
+    <div class="lbl">Your projected outcome</div>
+    <div class="big" id="bigGain">$0</div>
+    <div class="sub" id="bigSub">over 5 years on your investment</div>
+    <div class="row">
+      <div class="stat"><div class="k">Annual income</div><div class="v" id="statAnnual">$0</div></div>
+      <div class="stat"><div class="k">Annual ROI</div><div class="v" id="statROI">0%</div></div>
+      <div class="stat"><div class="k">Payback period</div><div class="v" id="statPB">— yrs</div></div>
+      <div class="stat"><div class="k">Ownership share</div><div class="v" id="statShare">0%</div></div>
+    </div>
+  </div>
+
+  <!-- ============ COMPARISON ============ -->
+  <div class="card">
+    <div class="hd">
+      <span class="num">04</span>
+      <h2>Income earned over 5 years</h2>
+      <span class="sub">Same money, 5 years — just the gains, side by side</span>
+    </div>
+    <div class="bd">
+      <div class="compare-grid" id="compareGrid"></div>
+      <div class="notes">
+        <b>Apples-to-apples view.</b> Each card shows only the <b>income (or interest) earned</b> over 5 years on the same investment — not your principal. Blacksand is a <span class="term">leasehold villa<span class="def"><b>Leasehold</b> means you hold ownership rights for the lease term (typically 25-30 years in Bali, often extendable). Your return comes from rental income during the lease — this comparison shows that income only, so it's directly comparable to interest from savings, bonds and REIT dividends.</span></span>, so we compare income to income.<br/>
+        Comparators: <span class="term">US Savings<span class="def"><b>High-yield savings account</b> at a US bank. Typical rate today: ~4.5%. Fully liquid, FDIC-insured up to $250K.</span></span> ·
+        <span class="term">US Treasury Bonds<span class="def"><b>US Treasury bonds</b> — government-backed debt. 10-year bonds currently yield ~4.2%. Considered one of the safest investments in the world.</span></span> ·
+        <span class="term">Global REITs<span class="def"><b>REIT = Real Estate Investment Trust</b>. A REIT is a publicly-traded company that owns income property and pays out most rent as dividends. Global REIT dividend yields currently average ~5.5%.</span></span>.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PERSONAL-USE BENEFIT ============ -->
+  <div class="card lifestyle">
+    <div class="hd">
+      <span class="num">★</span>
+      <h2>The benefit no other investment offers</h2>
+      <span class="sub">You can actually stay in your villa</span>
+    </div>
+    <div class="bd">
+      <div class="perks-grid">
+        <div class="perk">
+          <div class="perk-icon">🏖️</div>
+          <div class="perk-ttl">Stay in it yourself</div>
+          <div class="perk-txt">Owner nights are included with your share. Use the villa for your own holidays in Bali — savings, bonds and REITs can't be lived in.</div>
+        </div>
+        <div class="perk">
+          <div class="perk-icon">👨‍👩‍👧</div>
+          <div class="perk-ttl">Host family &amp; friends</div>
+          <div class="perk-txt">Bring guests during off-peak weeks. Share a private pool villa instead of paying $300+ per night to someone else.</div>
+        </div>
+        <div class="perk">
+          <div class="perk-icon">🌴</div>
+          <div class="perk-ttl">A lifestyle dividend</div>
+          <div class="perk-txt">Every Bali trip becomes "going home." The value of free nights, memories and a base in Asia isn't on the spreadsheet — but it's real.</div>
+        </div>
+        <div class="perk">
+          <div class="perk-icon">🛎️</div>
+          <div class="perk-ttl">Fully managed</div>
+          <div class="perk-txt">You don't run the villa — Blacksand's team handles bookings, cleaning, maintenance and guest service. You just show up.</div>
+        </div>
+      </div>
+      <div class="notes" style="margin-top:14px">
+        <b>The honest take.</b> A savings account pays interest. A bond pays a coupon. A REIT pays a dividend. <b>Only a villa pays you in rental income <i>and</i> in time spent there.</b> Owner-use allocations and blackout periods are set in the operating agreement and shared at the visit.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ GROWTH CHART ============ -->
+  <div class="card">
+    <div class="hd">
+      <span class="num">05</span>
+      <h2>Your income, year by year</h2>
+      <span class="sub">Cumulative gains over 5 years — income only, not principal</span>
+    </div>
+    <div class="bd">
+      <div class="chart-box"><canvas id="growthChart"></canvas></div>
+      <div class="notes" style="margin-top:14px">
+        Each line starts at <b>$0</b> in Year 0 and grows as income builds up. The villa line reflects your share of <b>rental profits</b>; the others reflect <b>interest or dividends</b> earned on the same investment. Principal isn't shown — see Section 04 for the leasehold context.
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INCOME BREAKDOWN ============ -->
+  <div class="card">
+    <div class="hd">
+      <span class="num">06</span>
+      <h2>Annual income breakdown</h2>
+      <span class="sub">Where the money comes from and where it goes</span>
+    </div>
+    <div class="bd">
+      <div class="breakdown">
+        <div class="bd-block">
+          <div class="ttl">Revenue (full villa)</div>
+          <div class="ln"><span>Daily room rate</span><span class="v" id="bdAdr">$200</span></div>
+          <div class="ln"><span><span class="term">Occupancy<span class="def">Percentage of nights booked per year.</span></span> × 365 nights</span><span class="v" id="bdNights">310 nights</span></div>
+          <div class="ln tot"><span>Yearly revenue</span><span class="v" id="bdRev">$62,024</span></div>
+        </div>
+        <div class="bd-block">
+          <div class="ttl">Expenses (full villa)</div>
+          <div class="ln"><span>Management, cleaning, utilities</span><span class="v" id="bdOpex">—</span></div>
+          <div class="ln"><span>Booking platform fees (Airbnb etc.)</span><span class="v">included</span></div>
+          <div class="ln"><span>Local taxes</span><span class="v" id="bdTax">—</span></div>
+          <div class="ln tot"><span>Net income (full villa)</span><span class="v" id="bdNet">$30,478</span></div>
+        </div>
+      </div>
+      <div class="breakdown" style="margin-top:14px">
+        <div class="bd-block" style="background:var(--accent-soft);border:1px solid var(--accent)">
+          <div class="ttl" style="color:var(--accent-dark)">Your share, your numbers</div>
+          <div class="ln"><span>Your investment</span><span class="v" id="bdInv">$60,000</span></div>
+          <div class="ln"><span>Your ownership %</span><span class="v" id="bdShare">24.1%</span></div>
+          <div class="ln"><span>Your annual income</span><span class="v" id="bdYourInc">$7,344</span></div>
+          <div class="ln tot"><span>Your annual ROI</span><span class="v" id="bdYourROI">12.24%</span></div>
+        </div>
+        <div class="bd-block">
+          <div class="ttl">What this means</div>
+          <div style="font-size:12.5px;color:var(--ink-2);line-height:1.65" id="bdExplain">
+            For every <b>$1</b> you invest, the villa is projected to return <b>$0.12</b> back to you each year — paid out of rental profits after all operating costs and taxes.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ KEY METRICS WITH DEFINITIONS ============ -->
+  <div class="card">
+    <div class="hd">
+      <span class="num">07</span>
+      <h2>What the numbers mean</h2>
+      <span class="sub">Hover any term to learn more</span>
+    </div>
+    <div class="bd flush">
+      <table class="tbl">
+        <thead><tr><th>Metric</th><th>Your value</th><th style="text-align:left">What it means</th></tr></thead>
+        <tbody id="metricsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ CTA ============ -->
+  <div class="cta-row">
+    <button class="btn primary">Schedule a Visit</button>
+    <button class="btn ghost">Download Full ROI Projection</button>
+  </div>
+
+  <div class="notes" style="margin-top:24px;font-size:11.5px;line-height:1.7">
+    <b>Important.</b> Projections shown are based on Blacksand Villa's published ROI model and are for illustrative purposes only. <b>Blacksand is a leasehold project</b> — ownership is held for the lease term (typically 25–30 years in Bali, often extendable). At lease end the underlying land reverts to the freeholder; this calculator therefore compares <b>rental income only</b> against interest, coupons and dividends from the comparators (whose principal is preserved). Income is generated in IDR; USD figures are directional. Actual returns depend on occupancy, market conditions and operating costs. Comparator yields (US savings, US Treasury bonds, Global REITs) reflect mid-2026 averages and are subject to change. This is not financial advice — consult a licensed advisor before investing.
+  </div>
+
+  <footer>
+    Blacksand Villa Investment Calculator · © 2026
+  </footer>
+</main>
+
+<script>
+/* ============================================================
+   BLACKSAND DATA — hard-coded from the official ROI projection
+   ============================================================ */
+const VILLAS = {
+  1: {
+    name: "1 Bedroom Villa",
+    price: 249000,
+    adr: 200,
+    scenarios: [
+      { id:"opt",  label:"Optimistic",  occ:85, monthlyRev:5168, monthlyExp:2555, monthlyNet:2613, yearlyRev:62024, yearlyExp:30661, opBeforeTax:31362, tax:883, opAfterTax:30478, payback:8.0,  roi:12.24 },
+      { id:"real", label:"Realistic",   occ:80, monthlyRev:4862, monthlyExp:2423, monthlyNet:2439, yearlyRev:58352, yearlyExp:29083, opBeforeTax:29268, tax:802, opAfterTax:28465, payback:8.7,  roi:11.43 },
+      { id:"cons", label:"Conservative",occ:75, monthlyRev:4556, monthlyExp:2300, monthlyNet:2256, yearlyRev:54680, yearlyExp:27600, opBeforeTax:27600, tax:743, opAfterTax:26335, payback:9.4,  roi:10.58 },
+    ]
+  },
+  2: {
+    name: "2 Bedroom Villa",
+    price: 299000,
+    adr: 230,
+    scenarios: [
+      { id:"opt",  label:"Optimistic",  occ:80, monthlyRev:6083, monthlyExp:2894, monthlyNet:3189, yearlyRev:73000, yearlyExp:34728, opBeforeTax:38272, tax:993, opAfterTax:37729, payback:8.0,  roi:12.60 },
+      { id:"real", label:"Realistic",   occ:75, monthlyRev:5708, monthlyExp:2748, monthlyNet:2960, yearlyRev:68500, yearlyExp:32976, opBeforeTax:35524, tax:931, opAfterTax:34593, payback:8.6,  roi:11.56 },
+      { id:"cons", label:"Conservative",occ:70, monthlyRev:5333, monthlyExp:2603, monthlyNet:2730, yearlyRev:64000, yearlyExp:31236, opBeforeTax:32764, tax:870, opAfterTax:31894, payback:9.4,  roi:10.60 },
+    ]
+  }
+};
+
+/* Yield comparators */
+const COMPS = [
+  { id:"sav",  name:"US Savings",          yield:4.5, color:"#7d9aaa",
+    note:"FDIC-insured high-yield savings. Fully liquid, very safe. Returns roughly track inflation." },
+  { id:"bond", name:"US Treasury Bonds",   yield:4.2, color:"#a8a08d",
+    note:"10-year US government bonds. One of the safest investments in the world. Income only — no appreciation potential." },
+  { id:"reit", name:"Global REITs",        yield:5.5, color:"#c4a26a",
+    note:"Global Real Estate Investment Trusts. Income from rented properties, traded on stock exchanges. Closest match to property investing." },
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  bed: 1,
+  amount: 60000,
+  scenario: "real",   // default Realistic
+};
+
+const $ = id => document.getElementById(id);
+const fmt = v => {
+  const n = Math.round(v);
+  return n < 0 ? "-$" + Math.abs(n).toLocaleString() : "$" + n.toLocaleString();
+};
+const fmtFull = v => "$" + v.toLocaleString();
+const pct = (v, dp=1) => v.toFixed(dp) + "%";
+
+/* ============================================================
+   RENDER FUNCTIONS
+   ============================================================ */
+function render() {
+  const villa = VILLAS[state.bed];
+  const scen = villa.scenarios.find(s => s.id === state.scenario);
+  const share = Math.min(1, state.amount / villa.price);
+  const sharePct = share * 100;
+
+  // your share of annual income
+  const yourAnnual = scen.opAfterTax * share;
+  const yourROI = scen.roi; // ROI is rate, share-invariant
+
+  /* ---- update bedroom cards ---- */
+  document.querySelectorAll(".bedroom-card").forEach(el => {
+    el.classList.toggle("selected", +el.dataset.bed === state.bed);
+  });
+
+  /* ---- update amount + chips + range ---- */
+  $("amt").value = state.amount;
+  $("amtRange").value = Math.min(state.amount, villa.price);
+  $("amtRange").max = villa.price;
+  $("fullPrice").textContent = fmtFull(villa.price);
+  document.querySelectorAll("#presets .chip").forEach(c => {
+    const v = +c.dataset.amt;
+    c.classList.toggle("active", v === state.amount);
+    // dynamically rename "Full villa" chip
+    if (c.dataset.amt === "249000" || c.classList.contains("full-chip")) {
+      // we'll handle separately below
+    }
+  });
+  // re-make full villa chip value
+  const fullChip = document.querySelector('#presets .chip:last-child');
+  fullChip.dataset.amt = villa.price;
+  fullChip.textContent = "Full villa";
+  fullChip.classList.toggle("active", state.amount === villa.price);
+
+  $("shareDisplay").textContent = pct(sharePct, 1);
+
+  /* ---- scenario cards ---- */
+  renderScenarios(villa);
+
+  /* ---- results hero ---- */
+  const fiveYrIncome = yourAnnual * 5;
+  $("bigGain").textContent = fmt(fiveYrIncome);
+  $("bigSub").textContent = `total income over 5 years on your $${state.amount.toLocaleString()} investment`;
+  $("statAnnual").textContent = fmt(yourAnnual);
+  $("statROI").textContent = pct(yourROI, 2);
+  $("statPB").textContent = scen.payback.toFixed(1) + " yrs";
+  $("statShare").textContent = pct(sharePct, 1);
+
+  /* ---- comparison ---- */
+  renderCompare(yourROI, yourAnnual);
+
+  /* ---- chart ---- */
+  renderChart(yourROI, yourAnnual);
+
+  /* ---- breakdown ---- */
+  renderBreakdown(villa, scen, share, sharePct, yourAnnual, yourROI);
+
+  /* ---- metrics table ---- */
+  renderMetrics(villa, scen, share, sharePct, yourAnnual, yourROI);
+}
+
+function renderScenarios(villa) {
+  const wrap = $("scenarios");
+  wrap.innerHTML = villa.scenarios.map(s => `
+    <div class="scenario ${s.id === state.scenario ? 'selected' : ''}" data-scen="${s.id}">
+      <div class="badge">${s.label}</div>
+      <div class="occ">${s.occ}%</div>
+      <div class="roi">${s.roi.toFixed(2)}% annual ROI</div>
+      <div class="desc">${{
+        opt:  "Strong year — high season demand, branded marketing working.",
+        real: "Typical year — recommended baseline for planning.",
+        cons: "Softer year — slower months or extra competition.",
+      }[s.id]}</div>
+    </div>
+  `).join("");
+  wrap.querySelectorAll(".scenario").forEach(el => {
+    el.addEventListener("click", () => {
+      state.scenario = el.dataset.scen;
+      render();
+    });
+  });
+}
+
+function renderCompare(yourROI, yourAnnual) {
+  // Villa = pure rental income over 5 years (leasehold, no compounding of principal).
+  // We treat distributions as paid out (not reinvested) — matches how owners actually receive income.
+  const villaGain = yourAnnual * 5;
+
+  // Comparators = interest/dividends earned over 5 years (compound), principal preserved.
+  // Showing GAIN only (total - principal) to compare apples-to-apples with villa income.
+  const opts = [
+    {
+      name: "Blacksand Villa",
+      ttl: "rental income",
+      yld: yourROI.toFixed(2) + "% / yr",
+      gain: villaGain,
+      winner: true,
+      principalNote: "Leasehold — no principal returned at lease end. Plus: you can <b>stay in the villa</b>.",
+    },
+    ...COMPS.map(c => {
+      const total = state.amount * Math.pow(1 + c.yield/100, 5);
+      const gain = total - state.amount;
+      return {
+        name: c.name,
+        ttl: c.id === "sav" ? "interest earned" : c.id === "bond" ? "coupon income" : "dividend income",
+        yld: c.yield.toFixed(1) + "% / yr",
+        gain,
+        winner: false,
+        principalNote: "Principal preserved (" + fmt(state.amount) + " returned).",
+        note: c.note
+      };
+    })
+  ];
+
+  // sort so villa is first, then by gain desc
+  $("compareGrid").innerHTML = opts.map(o => `
+    <div class="opt ${o.winner ? 'winner' : ''} ${o.gain < villaGain && !o.winner ? 'loss' : ''}">
+      <div class="name">${o.name}</div>
+      <div class="yld">${o.yld} · ${o.ttl}</div>
+      <div class="v5">${fmt(o.gain)}</div>
+      <div class="v5-lbl">income over 5 years</div>
+      <div class="gain">${o.winner
+        ? `vs comparators: <b>+${fmt(villaGain - opts[1].gain)}</b> more than savings`
+        : `<span style="color:var(--muted)">${fmt(o.gain - villaGain)} vs villa</span>`}</div>
+      <div class="note">${o.principalNote}${o.note ? "<br/>" + o.note : ""}</div>
+    </div>
+  `).join("");
+}
+
+let chartInstance = null;
+function renderChart(yourROI, yourAnnual) {
+  const years = [0,1,2,3,4,5];
+  // VILLA: linear cumulative income (distributions paid out, not reinvested).
+  const villaData = years.map(y => yourAnnual * y);
+
+  // COMPARATORS: cumulative interest/dividends if reinvested (compound), gain only.
+  const compSeries = [
+    { label:"US Savings (interest)", color:"#7d9aaa", yld: COMPS[0].yield/100, width:2 },
+    { label:"US Bonds (coupons)",    color:"#a8a08d", yld: COMPS[1].yield/100, width:2 },
+    { label:"Global REITs (divs)",   color:"#c4a26a", yld: COMPS[2].yield/100, width:2 },
+  ];
+
+  const datasets = [
+    {
+      label: "Blacksand Villa (rent)",
+      data: villaData,
+      borderColor: "#3f6646",
+      backgroundColor: "rgba(92,140,100,0.12)",
+      borderWidth: 3,
+      tension: 0.15,
+      pointRadius: 4,
+      pointBackgroundColor: "#3f6646",
+      fill: true,
+    },
+    ...compSeries.map(s => ({
+      label: s.label,
+      data: years.map(y => state.amount * (Math.pow(1 + s.yld, y) - 1)),
+      borderColor: s.color,
+      backgroundColor: s.color,
+      borderWidth: s.width,
+      tension: 0.25,
+      pointRadius: 3.5,
+      pointBackgroundColor: s.color,
+    }))
+  ];
+
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart($("growthChart"), {
+    type: "line",
+    data: { labels: years.map(y => "Year " + y), datasets },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend: { position:"bottom", labels:{ font:{size:12}, padding:14, boxWidth:14, color:"#3a3a3a" } },
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ": " + fmt(ctx.raw) + " earned" } },
+        title: { display:true, text:"Cumulative income earned (principal not shown)", color:"#5e6b5f", font:{size:12, weight:"normal"}, padding:{bottom:8} }
+      },
+      scales: {
+        x: { grid: { display:false }, ticks: { color:"#6b6b6b", font:{size:11} } },
+        y: {
+          beginAtZero: true,
+          grid: { color:"#e3ebde" },
+          ticks: { color:"#6b6b6b", font:{size:11}, callback: v => "$" + (v/1000).toFixed(0) + "K" },
+          title: { display:true, text:"Income earned ($)", color:"#5e6b5f", font:{size:11} }
+        }
+      }
+    }
+  });
+}
+
+function renderBreakdown(villa, scen, share, sharePct, yourAnnual, yourROI) {
+  const occNights = Math.round(scen.occ / 100 * 365);
+  $("bdAdr").textContent = fmt(villa.adr);
+  $("bdNights").textContent = `${occNights} nights (${scen.occ}%)`;
+  $("bdRev").textContent = fmt(scen.yearlyRev);
+  $("bdOpex").textContent = fmt(scen.yearlyExp);
+  $("bdTax").textContent = fmt(scen.tax);
+  $("bdNet").textContent = fmt(scen.opAfterTax);
+  $("bdInv").textContent = fmt(state.amount);
+  $("bdShare").textContent = pct(sharePct, 1);
+  $("bdYourInc").textContent = fmt(yourAnnual);
+  $("bdYourROI").textContent = pct(yourROI, 2);
+
+  const perDollar = yourROI / 100;
+  const tenYrIncome = yourAnnual * 10;
+  $("bdExplain").innerHTML = `
+    For every <b>$1</b> you invest, the villa is projected to return <b>$${perDollar.toFixed(2)}</b> in annual income.
+    On your <b>${fmt(state.amount)}</b> investment, that's about <b>${fmt(yourAnnual/12)}/month</b> or <b>${fmt(yourAnnual)}/year</b> paid out of rental profits — after all operating costs and taxes.
+    Over <b>10 years</b>, you'd collect approximately <b>${fmt(tenYrIncome)}</b> in rental income — plus your share of owner stays at the villa, which has no dollar value in this calculator but real lifestyle value.
+  `;
+}
+
+function renderMetrics(villa, scen, share, sharePct, yourAnnual, yourROI) {
+  const rows = [
+    {
+      k: "Annual ROI",
+      v: pct(yourROI, 2),
+      def: "Return on Investment — the percentage of your money the villa earns back each year. A 12% ROI means $12 returned for every $100 invested per year."
+    },
+    {
+      k: "Occupancy Rate",
+      v: scen.occ + "%",
+      def: "The percentage of nights the villa is rented in a year. 80% means it's booked about 292 of 365 nights."
+    },
+    {
+      k: "Daily Rate (ADR)",
+      v: fmt(villa.adr),
+      def: "Average Daily Rate — the average nightly price guests pay to stay at the villa."
+    },
+    {
+      k: "Payback Period",
+      v: scen.payback.toFixed(1) + " yrs",
+      def: "How many years of rental income it takes to earn back your original investment. After payback, future income is pure gain."
+    },
+    {
+      k: "Your Ownership Share",
+      v: pct(sharePct, 1),
+      def: "The percentage of the villa you own, based on how much you invested relative to the full villa price."
+    },
+    {
+      k: "Your Annual Income",
+      v: fmt(yourAnnual),
+      def: "Your share of the villa's after-tax net income, paid out as rental distributions."
+    },
+    {
+      k: "Monthly Income (avg)",
+      v: fmt(yourAnnual / 12),
+      def: "Your average monthly distribution from villa rental profits (some months will be higher in peak season)."
+    },
+    {
+      k: "5-Year Total Income",
+      v: fmt(yourAnnual * 5),
+      def: "Total rental income you'd collect over 5 years. Blacksand is a leasehold project, so this calculator counts cash income only — not principal recovery at sale."
+    },
+  ];
+  $("metricsTable").innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.k}</td>
+      <td class="num pos">${r.v}</td>
+      <td style="text-align:left;color:var(--ink-2);font-size:12.5px">${r.def}</td>
+    </tr>
+  `).join("");
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+document.querySelectorAll(".bedroom-card").forEach(el => {
+  el.addEventListener("click", () => {
+    state.bed = +el.dataset.bed;
+    // re-clamp amount to villa price
+    const villa = VILLAS[state.bed];
+    if (state.amount > villa.price) state.amount = villa.price;
+    render();
+  });
+});
+
+$("amt").addEventListener("input", e => {
+  let v = +e.target.value || 60000;
+  if (v < 60000) v = 60000;
+  if (v > VILLAS[state.bed].price) v = VILLAS[state.bed].price;
+  state.amount = v;
+  render();
+});
+$("amt").addEventListener("blur", () => render());
+
+$("amtRange").addEventListener("input", e => {
+  state.amount = +e.target.value;
+  render();
+});
+
+document.querySelectorAll("#presets .chip").forEach(c => {
+  c.addEventListener("click", () => {
+    let v = +c.dataset.amt;
+    if (v > VILLAS[state.bed].price) v = VILLAS[state.bed].price;
+    if (v < 60000) v = 60000;
+    state.amount = v;
+    render();
+  });
+});
+
+/* ---- INIT ---- */
+render();
+</script>
+</body>
+</html>
